@@ -56,7 +56,7 @@ All names and relations are provisional. Use UUID keys, UTC timestamps and owner
 | mastery | user_id, item_type, item_key, score, independent_successes, last_observed_at. Unique user/type/key. |
 | review_cards | id, user_id, item_type, item_key, repetitions, ease, interval_days, due_at. Unique user/type/key and index on user/due_at. |
 
-The initial migration uses composite owner keys for dependent rows. Authenticated readers can select their own rows and public assessment questions. Rubrics and database writes are restricted to the backend role. Before enabling writes in FastAPI, derive owner from the verified session and enforce it on every privileged operation. Prefer user-scoped credentials for reads and PDF storage.
+The initial migration uses composite owner keys for dependent rows. Authenticated readers can select their own rows and public assessment questions. Rubrics and direct database writes are restricted to the backend role. B04's narrow write functions derive ownership from the Supabase caller for preferences, atomic document and section imports, and progress. Reads and PDF storage use the signed-in user's token.
 
 Store PDFs in the private `arthai-documents` bucket under `<user_id>/<document_id>.pdf`. SQL cascades remove dependent rows, while the Storage API must remove files separately. B04 must clean up failed imports. The account-deletion workflow and answer retention remain open. Persist attempts, learning events, mastery and schedule changes atomically when coupled. Concurrent submissions must enforce uniqueness and serialize updates to the same card.
 

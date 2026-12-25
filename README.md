@@ -7,7 +7,7 @@ A reader can understand a science lesson and still struggle to explain it in Eng
 
 ## Repository status and preliminary setup
 
-The backend includes a Sarvam proof of concept and a FastAPI foundation. The initial Supabase migration is in `supabase/migrations/`. Applying it to a Supabase environment and checking real Storage API access are pending. The frontend and deployment are pending.
+The backend includes a Sarvam proof of concept, FastAPI session verification, and reading-library endpoints. The initial Supabase schema and private Storage isolation were verified in the development project. The reading-library migration is ready for a live smoke test. The frontend and deployment are pending.
 
 1. Clone the team's GitHub repository and open its root. Run `git status --short --branch` to check your checkout.
 2. Read [AGENTS.md](AGENTS.md), [PROJECT_SPEC.md](PROJECT_SPEC.md), [TASKS.md](TASKS.md) and [PROGRESS.md](PROGRESS.md). Agree on ownership and review the proposed contracts.
@@ -24,6 +24,17 @@ py -3 -m venv backend/.venv
 ```
 
 Open `http://127.0.0.1:8000/docs`. `GET /health` checks that the service is up. For `GET /api/v1/session`, use **Authorize** with a signed-in Supabase user's access token. A valid session returns the user's UUID. Missing or rejected tokens return 401. An unavailable Auth provider returns 503.
+
+### Try the reading library
+
+Apply the migrations in timestamp order. If the initial schema is already present in your development project, apply only `20261225000200_reading_writes.sql`. In Swagger UI, authorize as a test user and call these endpoints under `/api/v1`:
+
+1. `PUT /profile` with `{"language":"hi-IN","proficiency":"beginner"}`.
+2. `POST /documents` with `{"title":"Two paragraphs","text":"First paragraph.\n\nSecond paragraph."}`. For PDF import, switch the request body to multipart and provide a title and PDF file.
+3. `GET /documents/{id}/sections` with the returned document ID. Open a section with `GET /sections/{id}`.
+4. `PUT /sections/{id}/progress` with `{"revision":1,"offset":5,"completed":false}`. Reopen the section and check for `resume_offset: 5`.
+
+Imports allow up to 200,000 text characters and 150 sections. Text PDFs are limited to 8 MiB and 150 pages. An image-only PDF returns a paste-text fallback before any file is uploaded.
 
 ## Planned experience
 
