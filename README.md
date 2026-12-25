@@ -49,7 +49,7 @@ Imports allow up to 200,000 text characters and 150 sections. Text PDFs are limi
 | --- | --- |
 | Web client on Vercel | Next.js App Router, TypeScript, Tailwind CSS, shadcn/ui and Lucide React for the responsive workspace. Recharts for analytics and MediaRecorder for voice answers. |
 | REST backend on Render | Python, FastAPI and Pydantic for authenticated routes, validation and modular services. PyMuPDF for text PDFs. |
-| AI services | Sarvam 105B via Token Factory for explanations, questions and grading. Sarvam Translate, Saaras and Bulbul for translation, transcription and speech. Document AI is optional for scans. |
+| AI services | Sarvam 105B via Token Factory for explanations, questions and grading. Sarvam Translate, Saaras and Bulbul for translation, transcription and speech. Document AI is planned for scanned and mixed PDFs whose meaningful content PyMuPDF misses. |
 | Data and identity | Supabase Auth with Google OAuth, PostgreSQL with Row Level Security and private Supabase Storage. |
 | Learning logic | Deterministic vocabulary scores, rule-based assistance and SM-2 review scheduling. |
 

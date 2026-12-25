@@ -16,7 +16,9 @@ Students with limited English proficiency, regional-language speakers and reader
 | Adapt | Continue to the next section | Update mastery and future assistance from validated evidence. Preserve access to manual help in every mode. |
 | Revise | Open due reviews and submit recall ratings | Schedule vocabulary and concepts with SM-2. Dashboard shows completion, observed comprehension, mastered words and reviews due. |
 
-**Optional enhancement:** Sarvam Document AI OCR for scanned PDFs after the core journey works and developers approve provider cost and retention. **Excluded:** LangGraph, LangChain, multi-agent orchestration, vector databases, embeddings, RAG, Redis, Celery, WebSockets, microservices, native apps, payments, subscriptions and social features.
+**Planned enhancement (O01):** Use PyMuPDF when the PDF's meaningful text is extractable. Route scanned and mixed PDFs to Sarvam Document AI when any page contains meaningful content embedded in images that local extraction would miss. Decorative illustrations alone do not trigger OCR. Check every page, preserve page order and avoid duplicate text. The detection threshold and whether to send selected pages or the full PDF remain open pending fixture tests and provider review. Keep the paste-text fallback if OCR is unavailable or fails.
+
+**Excluded:** LangGraph, LangChain, multi-agent orchestration, vector databases, embeddings, RAG, Redis, Celery, WebSockets, microservices, native apps, payments, subscriptions and social features.
 
 ## System design and non-functional requirements
 
@@ -93,7 +95,7 @@ Official documentation reviewed during planning. Listed models have documented A
 | Sarvam Translate | `sarvam-translate:v1` for selected assistance text. Evaluate whether its formal register suits beginners. [Translation API](https://docs.sarvam.ai/api-reference/text/translate-text) |
 | Saaras | `saaras:v4` REST transcription in the source language. Bound the recording to the documented 30-second REST limit. [Saaras guide](https://docs.sarvam.ai/api/api-guides-tutorials/models/saaras) |
 | Bulbul | `bulbul:v3` REST speech for short explanations. Verify voice/language pairing and playback. [Model catalog](https://docs.sarvam.ai/api/api-guides-tutorials/models) |
-| Document AI | Optional scanned-document extraction. Verify the job lifecycle and file limits if adopted. [Formats and limits](https://docs.sarvam.ai/doc-ai/api/document-intelligence/languages-formats-limits) |
+| Document AI | OCR for scanned and mixed PDFs with meaningful content missed by PyMuPDF. Verify job handling, file limits, cost and retention before integration. [Formats and limits](https://docs.sarvam.ai/doc-ai/api/document-intelligence/languages-formats-limits) |
 
 Before selecting a launch language, run the same short English passage through explanation, translation, STT, grading and TTS. Record service, ID, language, media type, observed latency and sanitized result. Include equivalent preferred-language and English answers. Publish capability flags only for verified combinations. [Official language matrix](https://docs.sarvam.ai/api/getting-started/supported-languages)
 
