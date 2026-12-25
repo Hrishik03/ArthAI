@@ -25,3 +25,23 @@ Copy this block for each session. Record the actual state, including partial wor
 - Blockers, owner of next action and remaining work:
 - Next recommended task ID and first action:
 - Working tree, commit/PR state and any explicit Git approvals:
+
+## 2026-12-25 · B01 live explanation and translation
+
+Branch feature/b01-sarvam-proof, starting HEAD 8ed4fc2. Added backend/script.py and marked B01 In Progress in TASKS.md. Ran the backend virtual environment's Python with `-X utf8 backend/script.py --language hi-IN`. Both live requests succeeded. On the river passage, sarvam-105b explained bank as the land beside the river. sarvam-translate:v1 preserved the meaning in Hindi but transliterated the selected English word as बैंक. Hindi was a provisional test language. Fluent-reader review, rubric generation, bilingual grading, Saaras, Bulbul and failure handling remain pending. No commit or push.
+B01 follow-up: A user run returned empty content. Disabled optional reasoning for the short explanation and added finish-reason reporting. Repeated the same live Hindi command successfully. The original finish reason was unavailable. The model identified the river edge but added unsupported terrain detail.
+
+## 2026-12-25 · B01 bilingual assessment and synthetic voice check
+
+On feature/b01-sarvam-proof, ran the backend virtual environment with `-X utf8 backend/script.py --assess --voice`. The first run found a Bulbul SDK keyword mismatch. Corrected it to language_code and reran successfully.
+
+Sarvam 105B generated “Why did the water cover the bank where the children usually sat?” with evidence “The river overflowed after heavy rain.” The shared rubric awards 2 for linking heavy rain to overflow, 1 for a partial explanation, and 0 for an unrelated answer. Independent live grades were English 2/2, Hindi 2/2 and incorrect control 0/2. Bulbul v3 synthesized the Hindi fixture and Saaras v4 transcribed it. The transcript matched the known answer and received 2/2 using the same rubric. One passage tested. Human microphone input, listening quality and fluent-reader review remain pending. B01 remains In Progress.
+
+## B01 recorded-answer CLI
+
+Added --recording PATH with --language for the spoken language (default hi-IN). The learner reviews the Saaras transcript and can accept, edit or cancel before 105B grades the confirmed answer using the river question rubric. Verified four review branches with mocked transcription and grading: accepted, corrected, cancelled and empty. A real user recording is still needed for the live file-input check. B01 remains In Progress.
+
+## B01 human voice results and playback sample
+
+The developer reported 2/2 for the correct spoken answer and 0/2 for the incorrect spoken control. Bulbul v3 generated a 2.22-second Hindi WAV from the hand-written explanation “यहाँ bank का मतलब नदी का किनारा है।” Verified the WAV header and duration. Local playback sample: backend/recordings/riverbank-hindi.wav. Listener assessment of pronunciation and clarity remains pending.
+B01 completed. The developer confirmed the Bulbul Hindi explanation of riverbank was understandable on first listen. Coverage is one English passage and one Hindi demo. Next: settle the pending P01 decisions before starting B02 (FastAPI setup and Supabase session verification).
