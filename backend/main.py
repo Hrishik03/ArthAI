@@ -10,6 +10,7 @@ from starlette.exceptions import HTTPException
 
 from .auth import SessionUser, require_user
 from .config import load_settings
+from .reading import router as reading_router
 
 
 class Health(BaseModel):
@@ -24,19 +25,22 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="ArthAI API", lifespan=lifespan)
+app.include_router(reading_router)
 app.state.settings = load_settings()
 if app.state.settings.allowed_frontend_origin:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[app.state.settings.allowed_frontend_origin],
-        allow_methods=["GET"],
-        allow_headers=["Authorization"],
+        allow_methods=["GET", "POST", "PUT"],
+        allow_headers=["Authorization", "Content-Type"],
     )
 
 
 @app.exception_handler(HTTPException)
 async def http_error(_: Request, exc: HTTPException):
-    code = {401: "invalid_session", 503: "auth_unavailable"}.get(
+    code = {401: "invalid_session", 404: "not_found", 409: "stale_revision",
+            413: "too_large", 415: "unsupported_media", 422: "invalid_input",
+            503: "service_unavailable"}.get(
         exc.status_code, "http_error"
     )
     return JSONResponse(

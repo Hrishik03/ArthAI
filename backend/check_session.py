@@ -1,5 +1,7 @@
 """Check a live Supabase password sign-in and the ArthAI session endpoint."""
 
+import argparse
+import subprocess
 from getpass import getpass
 
 import httpx
@@ -9,6 +11,10 @@ from .main import app
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--copy-token", action="store_true",
+                        help="Copy the verified token to the Windows clipboard.")
+    args = parser.parse_args()
     settings = app.state.settings
     if not settings.supabase_url or not settings.supabase_publishable_key:
         raise SystemExit("Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY first.")
@@ -38,6 +44,12 @@ def main() -> None:
     print(f"ArthAI session check: HTTP {result.status_code}")
     if result.status_code != 200:
         raise SystemExit(1)
+    if args.copy_token:
+        try:
+            subprocess.run(["clip.exe"], input=token.encode("ascii"), check=True)
+        except (OSError, subprocess.CalledProcessError):
+            raise SystemExit("Could not copy the access token to the Windows clipboard.") from None
+        print("Verified access token copied to clipboard.")
 
 
 if __name__ == "__main__":
