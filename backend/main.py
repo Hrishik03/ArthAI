@@ -1,0 +1,56 @@
+from contextlib import asynccontextmanager
+from typing import Literal
+
+import httpx
+from fastapi import Depends, FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+from starlette.exceptions import HTTPException
+
+from .auth import SessionUser, require_user
+from .config import load_settings
+
+
+class Health(BaseModel):
+    status: Literal["ok"] = "ok"
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    async with httpx.AsyncClient(timeout=5.0, follow_redirects=False) as client:
+        app.state.auth_client = client
+        yield
+
+
+app = FastAPI(title="ArthAI API", lifespan=lifespan)
+app.state.settings = load_settings()
+if app.state.settings.allowed_frontend_origin:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[app.state.settings.allowed_frontend_origin],
+        allow_methods=["GET"],
+        allow_headers=["Authorization"],
+    )
+
+
+@app.exception_handler(HTTPException)
+async def http_error(_: Request, exc: HTTPException):
+    code = {401: "invalid_session", 503: "auth_unavailable"}.get(
+        exc.status_code, "http_error"
+    )
+    return JSONResponse(
+        status_code=exc.status_code,
+        headers=exc.headers,
+        content={"error": {"code": code, "message": exc.detail, "retryable": exc.status_code == 503}},
+    )
+
+
+@app.get("/health", response_model=Health)
+async def health() -> Health:
+    return Health()
+
+
+@app.get("/api/v1/session", response_model=SessionUser)
+async def session(user: SessionUser = Depends(require_user)) -> SessionUser:
+    return user

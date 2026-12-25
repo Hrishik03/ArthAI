@@ -7,7 +7,7 @@ ArthAI helps readers understand English material and gradually use less translat
 1. Inspect the branch, `git status --short --branch`, recent history, relevant code and untracked files. Reconcile the handover with the working tree.
 2. Confirm the assigned task ID, owner, dependencies and acceptance criteria. Leave unassigned tasks for the two developers to allocate. Work on an agreed feature branch and integrate by pull request.
 3. Inspect each file before editing. Preserve other contributors' work. Coordinate overlapping edits, schema or architecture changes and agree on request, response and error examples before parallel client/server work.
-4. The current session covers planning only. Application work starts after developer approval. Deliver the backend and exercise Sarvam before building the UI.
+4. Deliver the backend before building the UI. Check TASKS.md and PROGRESS.md for approved work and deferred decisions.
 
 ## Implementation conventions
 
