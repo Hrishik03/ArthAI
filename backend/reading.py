@@ -14,6 +14,7 @@ from starlette.datastructures import UploadFile
 
 from .auth import SessionUser, require_user
 from .languages import require_language
+from .vocabulary import candidates, highlight_spans
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_user)])
 MAX_PDF = 8 * 1024 * 1024
@@ -126,6 +127,10 @@ class ReadingStore:
             errors = {"PT404": (404, "Section not found."),
                       "PT409": (409, "Section revision changed. Reload the section."),
                       "PT422": (422, "Invalid reading offset or completion.")}
+            if operation == "rate_reading_review":
+                errors = {"PT404": (404, "Review card not found."),
+                          "PT409": (409, "This card is not due or the submission key is already in use."),
+                          "PT422": (422, "Invalid review rating.")}
             if code in errors:
                 raise HTTPException(*errors[code])
         if not response.is_success:
@@ -293,12 +298,21 @@ async def get_section(section_id: UUID, store: ReadingStore = Depends()):
     if not rows:
         raise HTTPException(404, "Section not found.")
     row = rows[0]
-    profiles = await store.rows("profiles", select="override_mode,suggested_mode", limit=1)
+    profiles = await store.rows("profiles", select="override_mode,suggested_mode,proficiency", limit=1)
     profile = profiles[0] if profiles else {}
+    mode = profile.get("override_mode") or profile.get("suggested_mode", "guided")
+    words = candidates(row["text"], mode, profile.get("proficiency", "beginner"))
+    known = set()
+    if words:
+        mastery = await store.rows(
+            "mastery", select="item_key", item_type="eq.vocabulary",
+            item_key=f"in.({','.join(words)})", score="gte.80", independent_successes="gte.2",
+        )
+        known = {item["item_key"] for item in mastery}
     progress = await store.rows("reading_progress", select="resume_offset,completed_at",
                                 section_id=f"eq.{section_id}", limit=1)
     return Section(**row, title=f"Section {row['ordinal'] + 1}",
-                   mode=profile.get("override_mode") or profile.get("suggested_mode", "guided"),
+                   mode=mode, highlights=highlight_spans(words, known, mode),
                    **(progress[0] if progress else {}))
 
 

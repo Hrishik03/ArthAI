@@ -179,6 +179,10 @@ async def assistance(
 ):
     require_language(selection.language)
     text = await help_text(request, store, user, section_id, selection, selection.kind == "simplification")
+    await store.rpc("record_reading_lookup", {
+        "p_section": str(section_id), "p_revision": selection.revision,
+        "p_start": selection.start, "p_end": selection.end,
+    })
     return HelpResult(text=text, kind=selection.kind, language=selection.language)
 
 

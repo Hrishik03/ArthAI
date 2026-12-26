@@ -13,11 +13,13 @@ Readers can then explain what they understood in a supported language, by typing
 
 Import an English text PDF or paste a passage into a private library. Select a word or sentence for an explanation, simpler English, translation, or audio playback. Answer a question about the passage by typing or by reviewing a voice transcript. ArthAI grades the ideas in the answer against a passage-based rubric and saves your reading position.
 
+The backend also highlights difficult vocabulary, suggests reading modes, and schedules spaced reviews. The learning dashboard shows comprehension and vocabulary mastery separately.
+
 **Current demo:** FastAPI via Swagger.
 
 ## What’s planned
 
-- **Adaptive reading and review:** vocabulary mastery, assistance that adjusts as readers improve, spaced repetition, and a progress dashboard.
+- **Learning UI:** vocabulary mastery, adaptive reading assistance, spaced review, and the progress dashboard in the web client.
 - **Web reader:** a responsive reading workspace with Google sign-in, native-script and right-to-left display, and voice controls.
 - **Scanned and mixed PDFs:** Sarvam Document AI for meaningful image-based text that local extraction misses.
 

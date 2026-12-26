@@ -102,6 +102,8 @@ class AssessmentStore(ReadingStore):
             "POST", f"/rest/v1/{table}", headers={"Prefer": prefer},
             params=params, json={**values, "user_id": self.owner},
         )
+        if table == "attempts" and response.status_code == 409:
+            raise HTTPException(409, "Section revision changed. Generate a new assessment.")
         if not response.is_success:
             raise HTTPException(503, "Assessment storage is temporarily unavailable.")
         rows = response.json()
