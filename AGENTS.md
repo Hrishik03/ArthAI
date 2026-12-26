@@ -20,4 +20,5 @@ ArthAI helps readers understand English material and gradually use less translat
 
 - Check the task's acceptance criteria through its normal entry points. Record exact checks, results, failure cases and any live vs simulated provider coverage. Label unchecked behavior explicitly.
 - Update the task row and append a dated handover using the progress template. Include files, blockers and the next task ID. Inspect the final diff and untracked files.
+- Keep README.md focused on reviewers. After each implementation task, review and update its current and planned features, Sarvam integration statuses, and language counts as needed. Report the integrated product count and per-feature language counts in the handover. Distinguish provider coverage from live verification. Put setup and endpoint walkthroughs in BACKEND_TESTING.md.
 - Commit, push and merge only with explicit approval for the corresponding action. Leave unrelated changes with their author.

@@ -10,7 +10,9 @@ from starlette.exceptions import HTTPException
 
 from .auth import SessionUser, require_user
 from .assistance import AssistanceCache, router as assistance_router
+from .assessment import router as assessment_router
 from .config import load_settings
+from .languages import router as languages_router
 from .reading import router as reading_router
 
 
@@ -29,6 +31,8 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="ArthAI API", lifespan=lifespan)
 app.include_router(reading_router)
 app.include_router(assistance_router)
+app.include_router(assessment_router)
+app.include_router(languages_router)
 app.state.settings = load_settings()
 if app.state.settings.allowed_frontend_origin:
     app.add_middleware(
