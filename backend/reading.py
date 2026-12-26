@@ -13,6 +13,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
 from .auth import SessionUser, require_user
+from .languages import require_language
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_user)])
 MAX_PDF = 8 * 1024 * 1024
@@ -146,6 +147,7 @@ async def get_profile(store: ReadingStore = Depends()):
 
 @router.put("/profile", response_model=ProfileView)
 async def put_profile(profile: Profile, store: ReadingStore = Depends()):
+    require_language(profile.language)
     row = await store.rpc("save_reading_profile", {
         "p_language": profile.language, "p_proficiency": profile.proficiency,
         "p_override": profile.override_mode,
@@ -178,19 +180,28 @@ def extract_pdf(data):
     return sections
 
 
+async def bounded_request(request: Request, limit: int) -> Request:
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > limit:
+            raise HTTPException(413, "Upload exceeds the request size limit.")
+        body.extend(chunk)
+
+    async def receive():
+        return {"type": "http.request", "body": bytes(body), "more_body": False}
+
+    return Request(request.scope, receive)
+
+
 async def import_input(request):
     content_type = request.headers.get("content-type", "").split(";", 1)[0].lower()
     if content_type not in ("application/json", "multipart/form-data"):
         raise HTTPException(415, "Send JSON with title/text or a form with title/file.")
     limit = MAX_PDF + 64 * 1024 if content_type == "multipart/form-data" else MAX_TEXT * 12 + 4096
-    body = bytearray()
-    async for chunk in request.stream():
-        if len(body) + len(chunk) > limit:
-            raise HTTPException(413, "Import exceeds the request size limit.")
-        body.extend(chunk)
+    bounded = await bounded_request(request, limit)
     try:
         if content_type == "application/json":
-            payload = Paste.model_validate_json(body)
+            payload = Paste.model_validate_json(await bounded.body())
             sections = [part.strip() for part in re.split(r"\r?\n[ \t]*\r?\n", payload.text) if part.strip()]
             if not sections or len(sections) > MAX_SECTIONS:
                 raise HTTPException(422, f"Paste text containing 1 to {MAX_SECTIONS} paragraphs.")
@@ -198,11 +209,7 @@ async def import_input(request):
                 raise HTTPException(422, "Pasted text contains an unsupported null character.")
             return payload.title, sections, None
 
-        async def receive():
-            return {"type": "http.request", "body": bytes(body), "more_body": False}
-
-        form_request = Request(request.scope, receive)
-        async with form_request.form(max_files=1, max_fields=1, max_part_size=4096) as form:
+        async with bounded.form(max_files=1, max_fields=1, max_part_size=4096) as form:
             title = Paste.model_validate({"title": form.get("title"), "text": "pdf"}).title
             file = form.get("file")
             if not isinstance(file, UploadFile):

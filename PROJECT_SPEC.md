@@ -36,7 +36,7 @@ Provisional rules below are fixture-testable starting values. Calibrate them wit
 
 ## Assessment and revision
 
-Generate a short question, section-local evidence and a private rubric listing required concepts. Validate IDs, nonempty criteria and quoted evidence against the stored section. Keep the rubric server-side. Evaluate a typed answer or a user-confirmed Saaras transcript against those concepts in the answer language. Award each concept 0, 1 or 2 for absent, partial or sufficient understanding. Calculate percentage from points earned divided by possible points. Explain missed concepts using the passage. Grammar, accent and choice of supported language have no scoring weight. If evidence is ambiguous or output fails validation, allow clarification or retry without changing mastery.
+Generate a short question, section-local evidence and a private English rubric listing required concepts. Translate the displayed question to the preferred language. Validate IDs, nonempty criteria and quoted evidence against the stored section. Keep the rubric server-side. Evaluate a typed answer or a user-confirmed Saaras transcript directly for documented Sarvam 105B languages. For other supported languages, translate the confirmed answer into English, grade against the same rubric and translate feedback back. Persist the original confirmed answer and its language. Award each concept 0, 1 or 2 for absent, partial or sufficient understanding. Calculate percentage from points earned divided by possible points. Explain missed concepts using the passage. Grammar, accent and choice of supported language have no scoring weight. If evidence is ambiguous or output fails validation, allow clarification or retry without changing mastery.
 
 Create one review card per reader and vocabulary sense or section concept. Provisional SM-2 convention: use explicit recall quality 0–5, start ease at 2.5 and repetitions at zero. Quality below 3 resets repetitions to zero and schedules one day. On success, use 1 day for the first repetition, 6 for the second, then round the previous interval multiplied by the prior ease. After each rating update ease by `0.1 - (5-q)*(0.08 + (5-q)*0.02)` with a 1.3 floor. Store UTC due time, interval, repetition count and ease together. A repeated submission must apply the rating only once.
 
@@ -66,6 +66,7 @@ These are application routes under `/api/v1`. Authenticate with a Supabase beare
 
 | Method and path | Request | Success |
 | --- | --- | --- |
+| GET /languages | None. Public metadata. | 200 language registry. Each entry includes locale, English and native names, direction, feature flags, comprehension mode and live-verified features. |
 | GET /profile · PUT /profile | None · language, proficiency, optional mode override | 200 preferences and effective mode |
 | POST /documents | JSON title/text or multipart title/file | 201 document ID and section count after successful extraction |
 | GET /documents | Optional cursor | 200 library summaries and resume section |
@@ -95,9 +96,11 @@ Official documentation reviewed during planning. Listed models have documented A
 | Bulbul | `bulbul:v3` REST speech for short explanations. Verify voice/language pairing and playback. [Model catalog](https://docs.sarvam.ai/api/api-guides-tutorials/models) |
 | Document AI | Optional scanned-document extraction. Verify the job lifecycle and file limits if adopted. [Formats and limits](https://docs.sarvam.ai/doc-ai/api/document-intelligence/languages-formats-limits) |
 
-Before selecting a launch language, run the same short English passage through explanation, translation, STT, grading and TTS. Record service, ID, language, media type, observed latency and sanitized result. Include equivalent preferred-language and English answers. Publish capability flags only for verified combinations. [Official language matrix](https://docs.sarvam.ai/api/getting-started/supported-languages)
+The backend registry covers all 22 scheduled Indian languages plus English. Sarvam Translate and Saaras v4 REST cover all 23. Bulbul v3 playback is enabled for its documented 11. Sarvam 105B has an 11-language documented set for direct evaluation. Remaining languages use translation-assisted evaluation. The API exposes documented support separately from actual per-feature live smoke-test evidence. Verify representative equivalent correct, partial and incorrect answers across direct and translation-assisted paths, and track coverage by language as trials expand. [Official language matrix](https://docs.sarvam.ai/api/getting-started/supported-languages) · [Model language sets](https://docs.sarvam.ai/api/getting-started/models)
 
 ## Security and responsive UI
+
+The frontend language picker must use the registry and display each language's English and native names. Apply locale and direction metadata to native-script UI text, use script-capable font fallbacks, and isolate mixed-direction passages and labels with browser bidi handling (for example, `dir="auto"` for learner input). Render Urdu and the selected Perso-Arabic labels for Kashmiri and Sindhi right-to-left. Hide or disable playback where Bulbul is unsupported while leaving text assistance, transcription and assessments available.
 
 Verify token signature, issuer, audience and expiry using Supabase's supported verification path. Apply RLS on every user-owned relation and storage object. Use user-scoped credentials for routine access. Validate upload type, size and extractability. Treat documents and answers as untrusted data in prompts. Keep private rubrics, provider credentials and signed object URLs out of logs. Propose transient voice processing and explicit microphone permission. Confirm retention and deletion behavior for stored text and provider inputs before launch.
 
