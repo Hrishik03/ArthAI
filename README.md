@@ -36,6 +36,16 @@ Apply the migrations in timestamp order. If the initial schema is already presen
 
 Imports allow up to 200,000 text characters and 150 sections. Text PDFs are limited to 8 MiB and 150 pages. An image-only PDF returns a paste-text fallback before any file is uploaded.
 
+### Try contextual reading help
+
+Set `SARVAM_API_KEY` in `backend/.env` and restart FastAPI. Import the passage `The river bank was wet.`, then open its first section. In Swagger, call `POST /api/v1/sections/{section_id}/assistance` with:
+
+```json
+{"revision":1,"start":10,"end":14,"kind":"explanation","language":"en-IN"}
+```
+
+The selection is `bank`. Use `"kind":"translation","language":"hi-IN"` for a Hindi explanation. For speech, call `POST /api/v1/sections/{section_id}/audio` with the same revision and span plus `"language":"hi-IN"`, omitting `kind`. Download `explanation.wav` from the response and play it locally. Offsets count Unicode code points, and the end offset is exclusive.
+
 ## Planned experience
 
 - Sign in with Google, choose a language and proficiency level, then import an English text PDF or paste a passage into a private library.
