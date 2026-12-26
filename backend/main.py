@@ -13,6 +13,7 @@ from .assistance import AssistanceCache, router as assistance_router
 from .assessment import router as assessment_router
 from .config import load_settings
 from .languages import router as languages_router
+from .learning import router as learning_router
 from .reading import router as reading_router
 
 
@@ -33,6 +34,7 @@ app.include_router(reading_router)
 app.include_router(assistance_router)
 app.include_router(assessment_router)
 app.include_router(languages_router)
+app.include_router(learning_router)
 app.state.settings = load_settings()
 if app.state.settings.allowed_frontend_origin:
     app.add_middleware(
@@ -44,12 +46,14 @@ if app.state.settings.allowed_frontend_origin:
 
 
 @app.exception_handler(HTTPException)
-async def http_error(_: Request, exc: HTTPException):
+async def http_error(request: Request, exc: HTTPException):
     code = {401: "invalid_session", 404: "not_found", 409: "stale_revision",
             413: "too_large", 415: "unsupported_media", 422: "invalid_input",
             503: "service_unavailable"}.get(
         exc.status_code, "http_error"
     )
+    if exc.status_code == 409 and request.url.path.startswith("/api/v1/reviews/"):
+        code = "review_conflict"
     return JSONResponse(
         status_code=exc.status_code,
         headers=exc.headers,

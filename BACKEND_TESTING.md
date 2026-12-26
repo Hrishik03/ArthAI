@@ -62,3 +62,12 @@ For assessment storage, add your project's `sb_secret_...` key as `SUPABASE_SECR
 ```
 
 Expect HTTP 201 with concept points, percentage, and feedback. Try equivalent answers in English and Hindi using different submission keys. For a short demo passage, the concept scores should agree.
+
+### Try adaptive reading and spaced review
+
+Apply `supabase/migrations/20261226000100_adaptive_learning.sql` after the B03 and B04 migrations.
+
+1. Set your test reader to beginner and import `Evidence helps readers evaluate a claim.`. Open the section. In guided mode, `highlights` includes the offsets for unfamiliar terms such as `Evidence` and `evaluate`.
+2. Request contextual help for `Evidence` with revision 1, start 0 and end 8. Then open `GET /api/v1/reviews/due` and copy the vocabulary card's ID.
+3. Call `POST /api/v1/reviews/{card_id}/ratings` with a new UUID as `submission_key`, `"quality":5`, and `"assisted":false`. Expect `interval_days: 1` and `repetitions: 1`. Resend that exact body and confirm the result is identical.
+4. Open `GET /api/v1/dashboard` and check your section, due-review, and mastery counts. Complete a new assessment and check that its score appears in the comprehension trend. A passing comprehension score alone does not master English vocabulary.
