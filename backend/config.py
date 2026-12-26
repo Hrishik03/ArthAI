@@ -8,6 +8,7 @@ from pydantic import BaseModel, HttpUrl, SecretStr
 class Settings(BaseModel):
     supabase_url: HttpUrl | None = None
     supabase_publishable_key: SecretStr | None = None
+    sarvam_api_key: SecretStr | None = None
     allowed_frontend_origin: str = ""
 
 
