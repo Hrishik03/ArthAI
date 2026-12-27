@@ -1,5 +1,9 @@
+import { Spinner } from "@/components/ui/spinner";
 import { useEffect, useState, type FormEvent } from "react";
 import { Dialog } from "radix-ui";
+import { Input } from "@/components/ui/input";
+import Reader from "./reader";
+import type { Language } from "./api";
 import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, FileText, Plus, Search, Upload, X } from "lucide-react";
 import { api, listAll, message, type Book, type Passage, type Section } from "./api";
 
@@ -51,7 +55,7 @@ function ImportDialog({ onImport }: { onImport: (book: Book) => void }) {
               <small>Up to 8 MiB and 150 pages. For scans, paste the text instead.</small>
             </label>
             {error && <p role="alert">{error}</p>}
-            <button className="primary">{busy ? "Importing…" : "Import and read"} <ArrowRight /></button>
+            <button className="primary">{busy ? <><Spinner /> Importing…</> : "Import and read"} {!busy && <ArrowRight />}</button>
           </fieldset>
         </form>
       </Dialog.Content>
@@ -59,7 +63,7 @@ function ImportDialog({ onImport }: { onImport: (book: Book) => void }) {
   </Dialog.Root>;
 }
 
-function DocumentView({ book, close }: { book: Book; close: () => void }) {
+function DocumentView({ book, language, close }: { book: Book; language: Language; close: () => void }) {
   const [sections, setSections] = useState<Section[]>([]);
   const [passage, setPassage] = useState<Passage>();
   const [error, setError] = useState("");
@@ -99,23 +103,24 @@ function DocumentView({ book, close }: { book: Book; close: () => void }) {
     finally { setBusy(false); }
   }
   return <article>
+    {busy && <p role="status"><Spinner /> Saving reading progress…</p>}
     <button disabled={busy} onClick={close}><ArrowLeft /> My library</button>
     <h1 dir="auto">{book.title}</h1>
     {passage ? <>
       <small>Section {index + 1} of {sections.length}</small>
-      <div className="passage" dir="auto">{passage.text}</div>
+      <Reader key={passage.id + ":" + passage.revision} passage={passage} language={language} />
       <div className="flex justify-between gap-2">
         <button disabled={busy || !index} onClick={() => move(false)}><ArrowLeft /> Previous</button>
         <button disabled={busy} className="primary" onClick={() => move(true)}>
           {index + 1 === sections.length ? "Finish" : "Next section"} <ArrowRight />
         </button>
       </div>
-    </> : !error && <p role="status">Opening document…</p>}
+    </> : !error && <p role="status"><Spinner /> Opening document…</p>}
     {error && <div role="alert">{error}<button onClick={() => { setError(""); retry(attempt + 1); }}>Reload</button></div>}
   </article>;
 }
 
-export default function Library() {
+export default function Library({ language }: { language: Language }) {
   const [books, setBooks] = useState<Book[]>();
   const [current, setCurrent] = useState<Book>();
   const [query, setQuery] = useState("");
@@ -131,7 +136,7 @@ export default function Library() {
     }).catch(e => { if (active) setError(message(e)); });
     return () => { active = false; };
   }, [current, attempt]);
-  if (current) return <DocumentView book={current} close={() => setCurrent(undefined)} />;
+  if (current) return <DocumentView book={current} language={language} close={() => setCurrent(undefined)} />;
   const matches = books?.filter(b => b.title.toLowerCase().includes(query.trim().toLowerCase()));
   return <>
     <div className="flex flex-wrap items-center justify-between gap-5 mb-8">
@@ -139,13 +144,13 @@ export default function Library() {
       <ImportDialog onImport={book => { setQuery(""); setCurrent(book); }} />
     </div>
     {error ? <div role="alert">{error}<button onClick={() => retry(attempt + 1)}>Retry</button></div>
-      : !books ? <p role="status">Loading library…</p>
+      : !books ? <p role="status"><Spinner /> Loading library…</p>
       : !books.length ? <div className="empty panel">
           <BookOpen /><h2>What would you like to read?</h2>
           <p>Use Add document to upload a PDF or paste some text.</p>
         </div>
       : <>
-        <label className="search"><Search /><input type="search" aria-label="Search library" placeholder="Search by title"
+        <label className="search"><Search /><Input type="search" aria-label="Search library" placeholder="Search by title"
           value={query} onChange={e => setQuery(e.target.value)} /></label>
         {!matches?.length && <p>No documents match your search.</p>}
         {matches?.map(book => <button key={book.id} className="book" onClick={() => setCurrent(book)}>

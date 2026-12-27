@@ -1,3 +1,5 @@
+From F02 onward, use shadcn/ui for standard controls and interactions. Reuse components in `components/ui`, and add a registry component with `npx shadcn add <name>` from `frontend/` when needed. Style components to match the reading workspace.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

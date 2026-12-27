@@ -15,12 +15,11 @@ Import an English text PDF or paste a passage into a private library. Select a w
 
 The backend also highlights difficult vocabulary, suggests reading modes, and schedules spaced reviews. The learning dashboard shows comprehension and vocabulary mastery separately.
 
-**Web client in testing** · Sign in, choose a language and English reading level, import a text PDF or pasted passage, and reopen a section from your private library. Google sign-in still needs a live check. The full learning flow is available through FastAPI in Swagger.
+**Web client in testing** · Import a text PDF or pasted passage into your private library. In the reader, tap a highlighted word or select a sentence for help. Play an explanation in a supported language, then check your understanding with a typed answer or an editable voice transcript. Practice again for more feedback. Adaptive reading mode uses your first graded answer for each section revision.
 
 ## What’s planned
 
-- **Learning UI:** vocabulary mastery, adaptive reading assistance, spaced review, and the progress dashboard in the web client.
-- **Web reader:** interactive highlights, explanations, audio, and assessments with typed or spoken answers.
+- **Learning UI:** spaced review and a dashboard showing reading progress, comprehension, and vocabulary mastery.
 - **Scanned and mixed PDFs:** Sarvam Document AI for meaningful image-based text that local extraction misses.
 
 ## Sarvam integrations and language coverage

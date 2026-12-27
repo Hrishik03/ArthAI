@@ -10,7 +10,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, method = "GET", body?: object): Promise<T> {
+async function request(path: string, method: string, body?: object) {
   const session = (await auth?.getSession())?.data.session;
   if (!session) throw new ApiError(401, "Please sign in again.");
   const headers = new Headers({ Authorization: "Bearer " + session.access_token });
@@ -19,15 +19,25 @@ export async function api<T>(path: string, method = "GET", body?: object): Promi
     method, headers, cache: "no-store",
     body: body instanceof FormData ? body : JSON.stringify(body),
   });
-  const result = await response.json().catch(() => null);
-  if (!response.ok || !result) {
+  if (!response.ok) {
+    const result = await response.json().catch(() => null);
     throw new ApiError(response.status, result?.error?.message || result?.detail?.[0]?.msg ||
       "We couldn’t reach your library. Please try again.");
   }
-  return result;
+  return response;
+}
+
+export async function api<T>(path: string, method = "GET", body?: object): Promise<T> {
+  return (await request(path, method, body)).json();
+}
+
+export async function spokenExplanation(path: string, body: object) {
+  const response = await request(path, "POST", body);
+  return new Blob([await response.arrayBuffer()], { type: "audio/wav" });
 }
 
 export type Language = {
+  audio_explanations: boolean; voice_input: boolean; translation: boolean;
   code: string; english_name: string; native_name: string; direction: "ltr" | "rtl";
 };
 export type Profile = {
@@ -39,6 +49,7 @@ export type Book = {
 };
 export type Section = { id: string; ordinal: number; title: string };
 export type Passage = Section & {
+  highlights: [number, number][]; mode: string;
   revision: number; text: string; resume_offset: number; completed_at: string | null;
 };
 

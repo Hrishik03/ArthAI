@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import Image from "next/image";
 import { useEffect, useState, type FormEvent } from "react";
 import { BookOpen, Languages, LogOut, Mail, ArrowRight } from "lucide-react";
@@ -46,7 +47,7 @@ function SignIn() {
             <label>Password<input name="password" autoComplete="current-password" type="password" required /></label>
           </>}
           <button disabled={busy || !auth} className="primary">
-            {busy ? "Signing in…" : email ? <>Sign in <ArrowRight /></> :
+            {busy ? <><Spinner /> Signing in…</> : email ? <>Sign in <ArrowRight /></> :
               <><span className="google" aria-hidden="true">G</span> Continue with Google</>}
           </button>
           {process.env.NODE_ENV === "development" && <button type="button" className="secondary" disabled={busy || !auth}
@@ -99,7 +100,7 @@ function Preferences({ languages, profile, onSave, onCancel }: {
         </label>)}
     </fieldset>
     {error && <p role="alert">{error}</p>}
-    <button disabled={busy} className="primary">{busy ? "Saving…" : profile ? "Save changes" : "Go to library"} <ArrowRight /></button>
+    <button disabled={busy} className="primary">{busy ? <><Spinner /> Saving…</> : profile ? "Save changes" : "Go to library"} {!busy && <ArrowRight />}</button>
     {profile && <button type="button" disabled={busy} onClick={onCancel}>Cancel</button>}
   </form>;
 }
@@ -136,10 +137,10 @@ function Workspace() {
     </header>
     <main className="workspace">
       {error ? <div role="alert">{error}<button onClick={() => { setError(""); retry(attempt + 1); }}>Retry</button></div>
-        : !languages.length ? <p role="status">Loading preferences…</p>
+        : !languages.length ? <p role="status"><Spinner /> Loading preferences…</p>
         : !profile || editing ? <Preferences profile={profile} languages={languages}
             onSave={value => { setProfile(value); setEditing(false); }} onCancel={() => setEditing(false)} />
-        : <Library />}
+        : <Library language={languages.find(l => l.code === profile.language)!} />}
     </main>
   </>;
 }
