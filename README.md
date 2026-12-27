@@ -15,12 +15,12 @@ Import an English text PDF or paste a passage into a private library. Select a w
 
 The backend also highlights difficult vocabulary, suggests reading modes, and schedules spaced reviews. The learning dashboard shows comprehension and vocabulary mastery separately.
 
-**Current demo:** FastAPI via Swagger.
+**Web client in testing** · Sign in, choose a language and English reading level, import a text PDF or pasted passage, and reopen a section from your private library. Google sign-in still needs a live check. The full learning flow is available through FastAPI in Swagger.
 
 ## What’s planned
 
 - **Learning UI:** vocabulary mastery, adaptive reading assistance, spaced review, and the progress dashboard in the web client.
-- **Web reader:** a responsive reading workspace with Google sign-in, native-script and right-to-left display, and voice controls.
+- **Web reader:** interactive highlights, explanations, audio, and assessments with typed or spoken answers.
 - **Scanned and mixed PDFs:** Sarvam Document AI for meaningful image-based text that local extraction misses.
 
 ## Sarvam integrations and language coverage
@@ -42,4 +42,4 @@ These counts describe provider coverage. `GET /api/v1/languages` lists feature s
 
 FastAPI checks the reader’s Supabase session before accessing private documents and progress. PyMuPDF extracts selectable text locally. FastAPI calls Sarvam with the relevant passage or answer. Supabase PostgreSQL and private Storage hold the reading library and assessment results.
 
-[Run the backend and try the demo](BACKEND_TESTING.md) · [Project spec](PROJECT_SPEC.md) · [Roadmap](TASKS.md)
+[Run the backend and try the demo](BACKEND_TESTING.md) · [Run the web client](frontend/README.md) · [Frontend API handoff](FRONTEND_API.md) · [Project spec](PROJECT_SPEC.md) · [Roadmap](TASKS.md)

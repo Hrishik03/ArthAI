@@ -1,5 +1,7 @@
 # Backend setup and smoke tests
 
+For frontend request and response examples, see [the API handoff](FRONTEND_API.md).
+
 From the repository root, keep local settings in the ignored `backend/.env`. See [.env.example](.env.example) for variable names. Set the Supabase project URL and publishable key from the same project.
 
 ### Run the backend locally
