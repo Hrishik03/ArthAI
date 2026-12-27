@@ -97,3 +97,21 @@ Started feature/b07-adaptive-learning from merged origin/main 74f2aeb. The migra
 
 Temporary PostgreSQL checks with Supabase schema stand-ins passed for migration application, SM-2 1/6/16-day scheduling and failed-recall reset, duplicate and conflicting ratings, adaptation, separate mastery types, dashboard counts and two-user isolation. FastAPI checks with simulated storage covered highlights, lookup recording, review endpoints and dashboard. Hosted Supabase migration and signed-in smoke test are pending. Preserved the unrelated check_isolation.py edit. No commit or push.
 B07 completed on 2026-12-26. The developer reported passing the hosted smoke test after applying the migration: guided vocabulary highlights, lookup-created card, idempotent rating replay, and a new assessment score reflected in the dashboard. Automatic mode changes were verified locally. Next: review and merge B07, then begin the B08 backend handoff. No commit or push.
+
+## 2026-12-27 · B08 frontend API handoff
+
+B08 completed on feature/b08-backend-handoff, based on merged origin/main 3edd822. Added FRONTEND_API.md and backend/test_reading_flow.py, linked the guide and updated TASKS.md. The contract covers authentication, preferences, library, Unicode spans, assistance and WAV delivery, assessments, reviews, dashboard and errors. No endpoint behavior was changed.
+
+Ran the two language tests and two wire-contract tests through FastAPI using mock HTTP responses for Supabase and Sarvam. Verified the signed-in reading flow from preferences and import through reviewed transcript, replay-safe grading and review, and dashboard. Missing/expired tokens, stale revision and provider timeout produced the expected errors, and the section remained readable during the simulated outage. Database state and scheduling in this fixture are simulated. Prior hosted B04-B07 smoke tests and live Sarvam evidence are recorded above. No new live-provider calls in B08.
+
+Next: F01 web scaffold, sign-in, language onboarding and library. Four Sarvam products remain integrated, with 23 languages for translation and voice input and 11 for playback and direct grading. The unrelated check_isolation.py edit remains local. No commit or push.
+
+## 2026-12-27 · Codex · F01 · In Progress
+
+- Started feature/f01-reading-library at 3edd822 with the uncommitted B08 handoff and unrelated backend/check_isolation.py changes present. Preserved both. No commit or push.
+- Added the Next.js client, package lock, local fonts, reader illustration and setup guide under frontend/. Updated README.md and TASKS.md. The ignored frontend/.env.local contains only the public Supabase URL and publishable key. No schema, provider or API changes.
+- Wired Supabase Google OAuth and existing email/password accounts, bilingual preferences, library search, pasted text and text PDF import, and basic section navigation. The client saves section transitions. F02 covers interactive reading assistance and assessment. Used Radix Dialog directly with Tailwind and custom styling.
+- npm.cmd run typecheck passed. npm.cmd run build passed after retrying outside the sandbox for a blocked worker. Next ignored a lockfile outside the repository. Checked the production preview at localhost:3011 against the local backend. GET /api/v1/languages returned 23 records and unauthenticated GET /api/v1/profile returned 401.
+- Temporary headless Chrome checks passed at 1366 and 375 px with simulated Supabase and API responses. Covered email sign-in, Urdu selection, preferences, pasted text, multipart PDF, rejected import and retry, next section, reload, reopen and sign-out. Intercepted the Google authorization request and verified provider and redirect origin. No Google consent, live authenticated writes or new Sarvam calls were tested.
+- Next step is the live F01 checklist in frontend/README.md, including redirect configuration, preference persistence, both imports, resume and user isolation. Finish F01 before F02 and F03.
+Developer configured Google OAuth for localhost:3000. Production exposes Google sign-in only. Development retains email sign-in. B08 regression suite passed again (4 tests). Live authenticated imports and resume still await confirmation.
