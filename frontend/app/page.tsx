@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { BookOpen, Languages, LogOut, Mail, ArrowRight } from "lucide-react";
 import { api, ApiError, auth, message, type Language, type Profile } from "./api";
 import Library from "./library";
+import LearningProgress from "./learning-progress";
 
 function Brand() {
   return <div className="brand"><BookOpen strokeWidth={2.2} />ArthAI</div>;
@@ -106,6 +107,7 @@ function Preferences({ languages, profile, onSave, onCancel }: {
 }
 
 function Workspace() {
+  const [view, setView] = useState<"library" | "progress">("library");
   const [profile, setProfile] = useState<Profile | null>(null);
   const [languages, setLanguages] = useState<Language[]>([]);
   const [editing, setEditing] = useState(false);
@@ -140,7 +142,13 @@ function Workspace() {
         : !languages.length ? <p role="status"><Spinner /> Loading preferences…</p>
         : !profile || editing ? <Preferences profile={profile} languages={languages}
             onSave={value => { setProfile(value); setEditing(false); }} onCancel={() => setEditing(false)} />
-        : <Library language={languages.find(l => l.code === profile.language)!} />}
+        : <>
+            <nav aria-label="Workspace" className="mb-8 flex gap-2 border-b border-[var(--line)] pb-3">
+              <button aria-pressed={view === "library"} onClick={() => setView("library")}>Library</button>
+              <button aria-pressed={view === "progress"} onClick={() => setView("progress")}>Progress &amp; reviews</button>
+            </nav>
+            {view === "progress" ? <LearningProgress /> : <Library language={languages.find(l => l.code === profile.language)!} />}
+          </>}
     </main>
   </>;
 }

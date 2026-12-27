@@ -17,9 +17,10 @@ The backend also highlights difficult vocabulary, suggests reading modes, and sc
 
 **Web client in testing** · Import a text PDF or pasted passage into your private library. In the reader, tap a highlighted word or select a sentence for help. Play an explanation in a supported language, then check your understanding with a typed answer or an editable voice transcript. Practice again for more feedback. Adaptive reading mode uses your first graded answer for each section revision.
 
+In **Progress & reviews**, rate due vocabulary and concept cards, see your next review date, and track completed sections, mastered words, and comprehension scores.
+
 ## What’s planned
 
-- **Learning UI:** spaced review and a dashboard showing reading progress, comprehension, and vocabulary mastery.
 - **Scanned and mixed PDFs:** Sarvam Document AI for meaningful image-based text that local extraction misses.
 
 ## Sarvam integrations and language coverage
