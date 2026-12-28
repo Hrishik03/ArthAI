@@ -43,6 +43,66 @@ class ReadingFlowTest(unittest.TestCase):
             supabase_secret_key="sb_secret_fixture", sarvam_api_key="fixture",
         )))
 
+    def test_delete_owned_pdf_and_retry(self):
+        calls = []
+        exists = True
+
+        def upstream(request):
+            nonlocal exists
+            path = request.url.path
+            if path == "/auth/v1/user":
+                return httpx.Response(200, json={"id": USER})
+            calls.append((request.method, path))
+            if path.startswith("/storage/"):
+                self.assertEqual(json.loads(request.content), {"prefixes": [f"{USER}/{DOC}.pdf"]})
+                return httpx.Response(200, json=[])
+            self.assertEqual(request.url.params["user_id"], f"eq.{USER}")
+            self.assertEqual(request.url.params["id"], f"eq.{DOC}")
+            if request.method == "DELETE":
+                exists = False
+                return httpx.Response(200, json=[{"id": DOC}])
+            return httpx.Response(200, json=[{"source_type": "pdf"}] if exists else [])
+
+        client = httpx.AsyncClient(transport=httpx.MockTransport(upstream))
+        self.addCleanup(self.client.portal.call, client.aclose)
+        with patch.object(app.state, "auth_client", client):
+            for _ in range(2):
+                response = self.client.delete(f"/api/v1/documents/{DOC}", headers=HEADERS)
+                self.assertEqual(response.json(), {"deleted": True})
+        self.assertEqual(calls, [
+            ("GET", "/rest/v1/documents"),
+            ("DELETE", "/storage/v1/object/arthai-documents"),
+            ("DELETE", "/rest/v1/documents"),
+            ("GET", "/rest/v1/documents"),
+        ])
+
+    def test_delete_does_not_touch_another_readers_document(self):
+        other = str(UUID(int=8))
+
+        def upstream(request):
+            if request.url.path == "/auth/v1/user":
+                return httpx.Response(200, json={"id": other})
+            self.assertEqual(request.method, "GET")
+            self.assertEqual(request.url.path, "/rest/v1/documents")
+            self.assertEqual(request.url.params["user_id"], f"eq.{other}")
+            self.assertEqual(request.url.params["id"], f"eq.{DOC}")
+            return httpx.Response(200, json=[])
+
+        client = httpx.AsyncClient(transport=httpx.MockTransport(upstream))
+        self.addCleanup(self.client.portal.call, client.aclose)
+        with patch.object(app.state, "auth_client", client):
+            response = self.client.delete(f"/api/v1/documents/{DOC}", headers=HEADERS)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"deleted": True})
+
+    def test_invalid_boundaries_are_rejected(self):
+        self.api("POST", f"/sections/{SECTION}/assistance", 422, json={**BODY, "start": -1})
+        self.api("POST", f"/reviews/{CARD}/ratings", 422, json={
+            "submission_key": SUBMISSION, "quality": 6, "assisted": False,
+        })
+        self.api("DELETE", "/documents/not-a-uuid", 422)
+        self.assertEqual(self.sarvam_calls, 0)
+
     def upstream_response(self, request):
         def ok(payload):
             return httpx.Response(200, json=payload)
@@ -69,6 +129,12 @@ class ReadingFlowTest(unittest.TestCase):
             if request.headers.get("Authorization") != HEADERS["Authorization"]:
                 return httpx.Response(401, json={"message": "Expired fixture token"})
             return ok({"id": USER})
+        if path == "/rest/v1/review_cards" and request.url.params.get("select") == "due_at":
+            self.assertEqual(request.headers["Authorization"], HEADERS["Authorization"])
+            self.assertEqual(request.url.params["order"], "due_at.asc")
+            self.assertEqual(request.url.params["limit"], "1")
+            self.assertTrue(request.url.params["due_at"].startswith("gt."))
+            return ok([{"due_at": FUTURE}] if self.review_due else [])
         if request.headers["apikey"] == "sb_secret_fixture":
             self.assertNotIn("Authorization", request.headers)
             if request.method == "GET":
@@ -126,6 +192,27 @@ class ReadingFlowTest(unittest.TestCase):
         response = self.client.request(method, f"/api/v1{path}", headers=HEADERS, **kwargs)
         self.assertEqual(response.status_code, status, response.text)
         return response.json()
+
+    def test_recent_review_history(self):
+        entry = {"prompt": "Evidence", "item_type": "vocabulary", "reviewed_at": TIME,
+                 "quality": 4, "assisted": False, "next_due_at": FUTURE}
+
+        def upstream(request):
+            if request.url.path == "/auth/v1/user":
+                return httpx.Response(200, json={"id": USER})
+            self.assertEqual(request.url.path, "/rest/v1/rpc/recent_reading_reviews")
+            self.assertEqual(request.headers["Authorization"], HEADERS["Authorization"])
+            return httpx.Response(200, json=[entry])
+
+        client = httpx.AsyncClient(transport=httpx.MockTransport(upstream))
+        self.addCleanup(self.client.portal.call, client.aclose)
+        with patch.object(app.state, "auth_client", client):
+            self.assertEqual(self.api("GET", "/reviews/history"), [entry])
+
+    def test_next_review_schedule(self):
+        self.assertIsNone(self.api("GET", "/reviews/next")["due_at"])
+        self.review_due = True
+        self.assertEqual(self.api("GET", "/reviews/next")["due_at"], FUTURE)
 
     def test_signed_in_reading_loop(self):
         self.assertEqual(len(self.api("GET", "/languages")), 23)

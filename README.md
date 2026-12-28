@@ -142,7 +142,7 @@ Guided mode offers more vocabulary support; assisted mode reduces that support; 
 
 ## What works today
 
-**Status as of 27 December 2026:** Core backend and frontend features are implemented. Integration regression and deployed end-to-end verification remain pending.
+**Status as of 28 December 2026:** Core features are implemented and backend regression checks passed. Deployed end-to-end verification is pending.
 
 | Feature | Current state |
 | --- | --- |
@@ -155,7 +155,9 @@ Guided mode offers more vocabulary support; assisted mode reduces that support; 
 | Adaptive reading modes and vocabulary/concept mastery | Implemented |
 | Spaced-repetition review queue and rating persistence | Implemented |
 | Progress dashboard and comprehension trends | Implemented |
-| Final regression and deployed end-to-end demo | Pending |
+| Library deletion for pasted text and PDFs | Verified with two test accounts on hosted Supabase |
+| Backend regression checks | Passed |
+| Deployed end-to-end demo | Pending |
 | Scanned/mixed PDF OCR using Sarvam Document AI | Planned |
 
 ### Verification evidence

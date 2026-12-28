@@ -1,16 +1,55 @@
 import { useEffect, useRef, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Spinner } from "@/components/ui/spinner";
-import { api, listAll, message } from "./api";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { api, listAll, message, type Book } from "./api";
 
 type Review = { id: string; item_type: "concept" | "vocabulary"; prompt: string; due_at: string };
+type ReviewEntry = Pick<Review, "prompt" | "item_type"> & {
+  reviewed_at: string; quality: number; assisted: boolean; next_due_at: string;
+};
 type Dashboard = {
   section_count: number; completed_sections: number; mastered_words: number; due_reviews: number;
   comprehension_trend: { section_id: string; created_at: string; percentage: number }[];
 };
 const levels = ["No recall", "Recognised after seeing the answer", "Partially recalled", "Recalled with difficulty", "Recalled with some effort", "Recalled easily"];
 const date = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" });
-const cardRef = (id: string) => id.slice(0, 8);
+const dateTime = (iso: string) => new Date(iso).toLocaleString(undefined, {
+  dateStyle: "medium", timeStyle: "short",
+});
+
+function ReviewHistory({ refreshKey }: { refreshKey: number }) {
+  const [entries, setEntries] = useState<ReviewEntry[]>();
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    let active = true;
+    api<ReviewEntry[]>("/reviews/history").then(rows => {
+      if (active) setEntries(rows);
+    }).catch(() => { if (active) setError(true); });
+    return () => { active = false; };
+  }, [refreshKey]);
+
+  return <section className="panel mt-6">
+    <h2>Review history</h2>
+    {error ? <p role="alert">Review history is unavailable. Reopen Reviews to try again.</p>
+      : !entries ? <p role="status"><Spinner /> Loading review history…</p>
+      : !entries.length ? <p>Your ratings will appear here after your first review.</p>
+      : <Accordion type="single" collapsible className="divide-y divide-[var(--line)]">
+        {entries.map((entry, index) => (
+          <AccordionItem key={index} value={String(index)}>
+            <AccordionTrigger>
+              <span dir="auto" className="min-w-0 flex-1 wrap-anywhere text-start">{entry.prompt}</span>
+            </AccordionTrigger>
+            <AccordionContent className="grid gap-1 px-3 pb-3">
+              <small>{entry.item_type === "concept" ? "Concept" : "Vocabulary"} · <time dateTime={entry.reviewed_at}>{dateTime(entry.reviewed_at)}</time></small>
+              <p>Self-rated recall {entry.quality}/5 · {entry.assisted ? "Used help" : "Independent"}</p>
+              <small>Next review set for <time dateTime={entry.next_due_at}>{dateTime(entry.next_due_at)}</time></small>
+            </AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>}
+  </section>;
+}
 
 function Recall({ card, onSaved }: {card: Review; onSaved: (due: string) => void}) {
   const [quality, setQuality] = useState("");
@@ -29,7 +68,7 @@ function Recall({ card, onSaved }: {card: Review; onSaved: (due: string) => void
     } catch (e) { setError(message(e)); setSaving(false); }
   }
   return <form onSubmit={submit} className="grid gap-4">
-    <small>{card.item_type === "concept" ? "Concept" : "Vocabulary"} · Card {cardRef(card.id)} · Due {date(card.due_at)}</small>
+    <small>{card.item_type === "concept" ? "Concept" : "Vocabulary"} · Due {date(card.due_at)}</small>
     <p dir="auto" className="text-xl break-words">{card.prompt}</p>
     <label>How well did you recall it?
       <select required value={quality} disabled={saving || Boolean(pending.current)} onChange={e => setQuality(e.target.value)}>
@@ -49,37 +88,61 @@ function Recall({ card, onSaved }: {card: Review; onSaved: (due: string) => void
 }
 
 export default function LearningProgress() {
-  const [data, setData] = useState<{dashboard: Dashboard; cards: Review[]}>();
+  const [view, setView] = useState<"reviews" | "progress">("reviews");
+  const [data, setData] = useState<{dashboard: Dashboard; cards: Review[]; hasDocuments: boolean; nextDue: string | null}>();
   const [load, refresh] = useState(0);
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState("");
   useEffect(() => {
     let active = true;
-    Promise.all([api<Dashboard>("/dashboard"), listAll<Review>("/reviews/due")]).then(([dashboard,cards]) => {
-      if (active) setData({dashboard, cards: cards.sort((a,b) => Date.parse(a.due_at) - Date.parse(b.due_at))});
-    }).catch(e => { if (active) setError(message(e)); });
+    async function loadProgress() {
+      const [dashboard, library] = await Promise.all([
+        api<Dashboard>("/dashboard"),
+        api<{ items: Book[] }>("/documents"),
+      ]);
+      const hasDocuments = library.items.length > 0;
+      const cards = hasDocuments && dashboard.due_reviews > 0
+        ? await listAll<Review>("/reviews/due") : [];
+      const next = hasDocuments && !cards.length
+        ? await api<{ due_at: string | null }>("/reviews/next") : null;
+      if (active) setData({dashboard, hasDocuments, nextDue: next?.due_at ?? null,
+        cards: cards.sort((a,b) => Date.parse(a.due_at) - Date.parse(b.due_at))});
+    }
+    loadProgress().catch(e => { if (active) setError(message(e)); });
     return () => { active = false; };
   }, [load]);
   function reload() { setError(""); setData(undefined); refresh(i => i + 1); }
   const dashboard = data?.dashboard;
   const card = data?.cards[0];
   return <>
-    <h1 className="mb-6">Learning progress</h1>
-    {receipt && <p className="mb-4" role="status">{receipt}</p>}
+    <h1 className="mb-6">Progress &amp; reviews</h1>
+    <nav aria-label="Learning views" className="mb-6 flex gap-2">
+      <button aria-pressed={view === "reviews"} onClick={() => setView("reviews")}>Reviews</button>
+      <button aria-pressed={view === "progress"} onClick={() => setView("progress")}>Progress</button>
+    </nav>
     {error ? <div role="alert">{error}<button onClick={reload}>Retry loading progress</button></div>
-      : !dashboard ? <p role="status"><Spinner /> Loading progress…</p> : <>
-        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {[
-            ["Sections completed", dashboard.completed_sections + " / " + dashboard.section_count],
-            ["Vocabulary words mastered", dashboard.mastered_words], ["Reviews due", dashboard.due_reviews],
-          ].map(([label,value]) => <div className="panel" key={label}><dt>{label}</dt><dd className="text-3xl font-semibold">{value}</dd></div>)}
-        </dl>
-        <section className="panel my-6"><h2>Due reviews</h2>
-          {card ? <Recall key={card.id} card={card} onSaved={due => {
-            setReceipt("Card " + cardRef(card.id) + " rated. Next review on " + date(due) + "."); reload();
-          }} /> : <p>You’re caught up. Your next due cards will appear here.</p>}
+      : !dashboard ? <p role="status"><Spinner /> Loading progress…</p> : view === "reviews" ? <>
+        <section className="panel"><h2>{data.cards.length} {data.cards.length === 1 ? "card ready" : "cards ready"} to review</h2>
+          {receipt && <p role="status">{receipt}</p>}
+          {card ? <Recall key={card.id} card={card} onSaved={() => {
+            setReceipt("Rating saved."); reload();
+          }} /> : !data.hasDocuments ? <p>Add a document to resume reviews.</p> : <>
+            <p>You’re caught up.</p>
+            {data.nextDue
+              ? <p>Next review <time dateTime={data.nextDue}>{new Date(data.nextDue).toLocaleString(undefined, {
+                dateStyle: "medium", timeStyle: "short",
+              })}</time></p>
+              : <p>No reviews scheduled yet.</p>}
+          </>}
         </section>
+        <ReviewHistory refreshKey={load} />
+      </> : <>
+        <dl className="mb-6 grid gap-3 sm:grid-cols-2">
+          <div className="panel"><dt>Reading</dt><dd>{dashboard.completed_sections} of {dashboard.section_count} sections completed</dd></div>
+          <div className="panel"><dt>Vocabulary</dt><dd>{dashboard.mastered_words} words mastered</dd></div>
+        </dl>
         <section className="panel"><h2>Comprehension scores</h2>
+          <p>Scores include practice. Reading mode uses the first graded answer for each section revision.</p>
           {dashboard.comprehension_trend.length ? <>
             <div className="min-w-0"><ResponsiveContainer width="100%" height={200}>
               <LineChart data={dashboard.comprehension_trend} margin={{left:0,right:20}}>

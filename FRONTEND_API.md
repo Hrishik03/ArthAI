@@ -22,6 +22,7 @@ Routes below use the `/api/v1` prefix. IDs are UUIDs from the prior response.
 | --- | --- | --- |
 | `POST /documents` | JSON `{"title":"Practice","text":"Evidence helps readers evaluate a claim."}` or multipart `title` and `file` | `201` with `id` and `section_count` |
 | `GET /documents` | Optional UUID `cursor` | `200` page with each document's metadata and nullable `resume_section_id` |
+| `DELETE /documents/{id}` | Document ID and reader token | `200 {"deleted":true}` when the reader's document is absent after the request |
 | `GET /documents/{id}/sections` | Optional integer ordinal `cursor` | `200` page with `id`, `ordinal` and `title` |
 | `GET /sections/{id}` | Section ID | `200` with section summary, `text`, `revision`, `mode`, `highlights`, `resume_offset`, and nullable `completed_at` |
 | `PUT /sections/{id}/progress` | `{"revision":1,"offset":8,"completed":false}` | `200` with `section_id`, `resume_offset`, and nullable `completed_at` |
@@ -47,6 +48,8 @@ Use the assessment ID in the URL and its nested question ID in the body. Retry t
 | Endpoint | Request | Response |
 | --- | --- | --- |
 | `GET /reviews/due` | Optional UUID `cursor` | `200` page of `id`, `item_type`, `prompt`, and `due_at` |
+| `GET /reviews/next` | Bearer token | `200 {"due_at":null}` or the earliest future due timestamp for the signed-in reader |
+| `GET /reviews/history` | Bearer token | Up to 10 recent ratings with `prompt`, `item_type`, `reviewed_at`, `quality`, `assisted` and `next_due_at` |
 | `POST /reviews/{card_id}/ratings` | `{"submission_key":"<new UUID>","quality":5,"assisted":false}` | `200` with `id`, `interval_days`, `repetitions`, `ease`, and `due_at`. Identical retries return that schedule. |
 | `GET /dashboard` | Bearer token | `200` with `section_count`, `completed_sections`, `mastered_words`, `due_reviews`, and `comprehension_trend` entries of `section_id`, `created_at`, and `percentage` |
 

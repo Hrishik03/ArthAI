@@ -22,6 +22,10 @@ button:disabled { opacity: .55; cursor: default; }
 .primary { color: white; background: var(--green); }
 .primary:hover { background: #104b3b; }
 .secondary { border: 1px solid #becac2; color: var(--ink); }
+button.delete-trigger { background: #fee2e2; color: #991b1b; }
+button.delete-trigger:hover { background: #fecaca; color: #7f1d1d; }
+button.delete-confirm { background: #b91c1c; color: #fff; }
+button.delete-confirm:hover:not(:disabled) { background: #991b1b; }
 :focus-visible { outline: 3px solid #bb651f; outline-offset: 3px; }
 [role=alert] { color: #a63723; font-size: .95rem; margin-top: .5rem; }
 .brand { font-size: 2rem; font-weight: 650; margin-right: auto; line-height: 1; }

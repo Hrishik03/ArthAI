@@ -280,6 +280,27 @@ async def list_documents(cursor: UUID | None = None, store: ReadingStore = Depen
     return DocumentPage(items=items, next_cursor=items[-1]["id"] if len(rows) > 20 else None)
 
 
+@router.delete("/documents/{document_id}")
+async def delete_document(
+    document_id: UUID, user: SessionUser = Depends(require_user), store: ReadingStore = Depends(),
+):
+    filters = {"id": f"eq.{document_id}", "user_id": f"eq.{user.id}"}
+    rows = await store.rows("documents", select="source_type", **filters)
+    if rows and rows[0]["source_type"] == "pdf":
+        # Delete storage first so a transient failure leaves the row available for retry.
+        response = await store.send("DELETE", f"/storage/v1/object/{BUCKET}",
+                                    json={"prefixes": [f"{user.id}/{document_id}.pdf"]})
+        if not response.is_success:
+            raise HTTPException(503, "The PDF could not be removed. Please try again.")
+    if rows:
+        response = await store.send("DELETE", "/rest/v1/documents", params=filters,
+                                    headers={"Prefer": "return=representation"})
+        if not response.is_success or not response.json():
+            if not response.is_success or await store.rows("documents", select="id", **filters):
+                raise HTTPException(503, "The library entry could not be removed. Please try again.")
+    return {"deleted": True}
+
+
 @router.get("/documents/{document_id}/sections", response_model=SectionPage)
 async def list_sections(document_id: UUID, cursor: int | None = None, store: ReadingStore = Depends()):
     documents = await store.rows("documents", select="id", id=f"eq.{document_id}", limit=1)
