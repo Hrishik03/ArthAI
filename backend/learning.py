@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from .auth import require_user
@@ -62,6 +62,23 @@ class Dashboard(BaseModel):
     mastered_words: int
     due_reviews: int
     comprehension_trend: list[ComprehensionPoint]
+
+
+class DocumentLearning(BaseModel):
+    dashboard: Dashboard
+    cards: list[ReviewCard]
+    next_due: datetime | None
+    history: list[ReviewHistoryEntry]
+
+
+@router.get("/documents/{document_id}/learning", response_model=DocumentLearning)
+async def document_learning(document_id: UUID, store: ReadingStore = Depends()):
+    try:
+        return await store.rpc("document_learning", {"p_document": str(document_id)})
+    except HTTPException as exc:
+        if exc.status_code == 404:
+            raise HTTPException(404, "Document not found.") from None
+        raise
 
 
 @router.get("/reviews/due", response_model=DueReviews)

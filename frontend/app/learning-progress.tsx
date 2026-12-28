@@ -18,24 +18,26 @@ const dateTime = (iso: string) => new Date(iso).toLocaleString(undefined, {
   dateStyle: "medium", timeStyle: "short",
 });
 
-function ReviewHistory({ refreshKey }: { refreshKey: number }) {
+function ReviewHistory({ refreshKey, scopedEntries }: { refreshKey: number; scopedEntries?: ReviewEntry[] }) {
   const [entries, setEntries] = useState<ReviewEntry[]>();
   const [error, setError] = useState(false);
   useEffect(() => {
+    if (scopedEntries) return;
     let active = true;
     api<ReviewEntry[]>("/reviews/history").then(rows => {
       if (active) setEntries(rows);
     }).catch(() => { if (active) setError(true); });
     return () => { active = false; };
-  }, [refreshKey]);
+  }, [refreshKey, scopedEntries]);
+  const history = scopedEntries ?? entries;
 
   return <section className="panel mt-6">
     <h2>Review history</h2>
     {error ? <p role="alert">Review history is unavailable. Reopen Reviews to try again.</p>
-      : !entries ? <p role="status"><Spinner /> Loading review history…</p>
-      : !entries.length ? <p>Your ratings will appear here after your first review.</p>
+      : !history ? <p role="status"><Spinner /> Loading review history…</p>
+      : !history.length ? <p>Your ratings will appear here after your first review.</p>
       : <Accordion type="single" collapsible className="divide-y divide-[var(--line)]">
-        {entries.map((entry, index) => (
+        {history.map((entry, index) => (
           <AccordionItem key={index} value={String(index)}>
             <AccordionTrigger>
               <span dir="auto" className="min-w-0 flex-1 wrap-anywhere text-start">{entry.prompt}</span>
@@ -89,18 +91,32 @@ function Recall({ card, onSaved }: {card: Review; onSaved: (due: string) => void
 
 export default function LearningProgress() {
   const [view, setView] = useState<"reviews" | "progress">("reviews");
-  const [data, setData] = useState<{dashboard: Dashboard; cards: Review[]; hasDocuments: boolean; nextDue: string | null}>();
+  const [documentId, setDocumentId] = useState("");
+  const [documents, setDocuments] = useState<Book[]>([]);
+  const [data, setData] = useState<{dashboard: Dashboard; cards: Review[]; hasDocuments: boolean; nextDue: string | null; history?: ReviewEntry[]}>();
   const [load, refresh] = useState(0);
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState("");
   useEffect(() => {
     let active = true;
     async function loadProgress() {
-      const [dashboard, library] = await Promise.all([
-        api<Dashboard>("/dashboard"),
-        api<{ items: Book[] }>("/documents"),
-      ]);
-      const hasDocuments = library.items.length > 0;
+      const library = await listAll<Book>("/documents");
+      if (!active) return;
+      setDocuments(library);
+      if (documentId && !library.some(book => book.id === documentId)) {
+        setDocumentId("");
+        return;
+      }
+      if (documentId) {
+        const result = await api<{dashboard: Dashboard; cards: Review[]; next_due: string | null; history: ReviewEntry[]}>(
+          "/documents/" + documentId + "/learning",
+        );
+        if (active) setData({dashboard: result.dashboard, cards: result.cards, hasDocuments: true,
+          nextDue: result.next_due, history: result.history});
+        return;
+      }
+      const dashboard = await api<Dashboard>("/dashboard");
+      const hasDocuments = library.length > 0;
       const cards = hasDocuments && dashboard.due_reviews > 0
         ? await listAll<Review>("/reviews/due") : [];
       const next = hasDocuments && !cards.length
@@ -110,12 +126,26 @@ export default function LearningProgress() {
     }
     loadProgress().catch(e => { if (active) setError(message(e)); });
     return () => { active = false; };
-  }, [load]);
+  }, [load, documentId]);
   function reload() { setError(""); setData(undefined); refresh(i => i + 1); }
   const dashboard = data?.dashboard;
   const card = data?.cards[0];
   return <>
-    <h1 className="mb-6">Progress &amp; reviews</h1>
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <h1>Progress &amp; reviews</h1>
+      <select className="document-filter ml-auto" aria-label="Filter by document" value={documentId}
+        onChange={event => {
+          setDocumentId(event.target.value);
+          setData(undefined);
+          setError("");
+          setReceipt("");
+        }}>
+        <option value="">All documents</option>
+        {documents.map(book => <option key={book.id} value={book.id}>
+          {book.title} ({book.source_type === "pdf" ? "PDF" : "Text"})
+        </option>)}
+      </select>
+    </div>
     <nav aria-label="Learning views" className="mb-6 flex gap-2">
       <button aria-pressed={view === "reviews"} onClick={() => setView("reviews")}>Reviews</button>
       <button aria-pressed={view === "progress"} onClick={() => setView("progress")}>Progress</button>
@@ -135,7 +165,7 @@ export default function LearningProgress() {
               : <p>No reviews scheduled yet.</p>}
           </>}
         </section>
-        <ReviewHistory refreshKey={load} />
+        <ReviewHistory key={documentId} refreshKey={load} scopedEntries={data.history} />
       </> : <>
         <dl className="mb-6 grid gap-3 sm:grid-cols-2">
           <div className="panel"><dt>Reading</dt><dd>{dashboard.completed_sections} of {dashboard.section_count} sections completed</dd></div>
