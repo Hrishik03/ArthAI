@@ -17,7 +17,7 @@ Status values: **Pending**, **In Progress**, **Completed**, **Blocked**. Each ta
 | Frontend | F01 | Scaffold responsive client, OAuth, onboarding and library import | B08 | P0 | Unassigned | Completed | Sign in, select preferences, import both formats and reopen a document. |
 | Frontend | F02 | Reader, highlights, selection assistance, audio and assessments using shared shadcn/ui controls where applicable | F01 | P0 | Unassigned | Completed | Phone and desktop users can read, request help and submit typed or edited voice answers. Registry-driven language labels render in English and native scripts, RTL text stays readable, and unavailable playback does not block other features. |
 | Frontend | F03 | Due reviews and progress dashboard | F01 | P1 | Unassigned | Completed | Submit a due review, refresh and reconcile displayed counts with the API. |
-| Integration | I01 | Backend regression and failure checks against frozen contracts | B08 | P0 | Unassigned | Pending | Isolation, rejected inputs, provider timeouts and duplicate submissions pass documented checks. |
+| Integration | I01 | Backend regression and failure checks against frozen contracts | B08 | P0 | Unassigned | Completed | Isolation, rejected inputs, provider timeouts and duplicate submissions pass documented checks. |
 | Integration | I02 | End-to-end demo and deployment on Vercel and Render | F02, F03, I01 | P0 | Unassigned | Pending | Verify deployed OAuth, private import, bilingual assessment, recall and dashboard at three viewport sizes. Document remaining limitations. |
 | Optional | O01 | Evaluate Document AI for scanned PDFs | I02, scope approval | P2 | Unassigned | Pending | Record language, accuracy, cost and retention findings before adopting OCR. |
 

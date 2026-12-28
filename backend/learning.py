@@ -37,6 +37,19 @@ class Schedule(BaseModel):
     due_at: datetime
 
 
+class NextReview(BaseModel):
+    due_at: datetime | None
+
+
+class ReviewHistoryEntry(BaseModel):
+    prompt: str
+    item_type: Literal["vocabulary", "concept"]
+    reviewed_at: datetime
+    quality: int = Field(ge=0, le=5)
+    assisted: bool
+    next_due_at: datetime
+
+
 class ComprehensionPoint(BaseModel):
     section_id: UUID
     created_at: datetime
@@ -59,6 +72,20 @@ async def due_reviews(cursor: UUID | None = None, store: ReadingStore = Depends(
         due_at=f"lte.{datetime.now(timezone.utc).isoformat()}", **filters,
     )
     return DueReviews(items=rows[:20], next_cursor=rows[19]["id"] if len(rows) > 20 else None)
+
+
+@router.get("/reviews/next", response_model=NextReview)
+async def next_review(store: ReadingStore = Depends()):
+    rows = await store.rows(
+        "review_cards", select="due_at", limit=1, order="due_at.asc",
+        due_at=f"gt.{datetime.now(timezone.utc).isoformat()}",
+    )
+    return NextReview(due_at=rows[0]["due_at"] if rows else None)
+
+
+@router.get("/reviews/history", response_model=list[ReviewHistoryEntry])
+async def review_history(store: ReadingStore = Depends()):
+    return await store.rpc("recent_reading_reviews", {})
 
 
 @router.post("/reviews/{card_id}/ratings", response_model=Schedule)

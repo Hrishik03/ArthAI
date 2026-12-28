@@ -73,3 +73,13 @@ Apply `supabase/migrations/20261226000100_adaptive_learning.sql` after the B03 a
 2. Request contextual help for `Evidence` with revision 1, start 0 and end 8. Then open `GET /api/v1/reviews/due` and copy the vocabulary card's ID.
 3. Call `POST /api/v1/reviews/{card_id}/ratings` with a new UUID as `submission_key`, `"quality":5`, and `"assisted":false`. Expect `interval_days: 1` and `repetitions: 1`. Resend that exact body and confirm the result is identical.
 4. Open `GET /api/v1/dashboard` and check your section, due-review, and mastery counts. Complete a new assessment and check that its score appears in the comprehension trend. A passing comprehension score alone does not master English vocabulary.
+
+## I01 regression
+
+Run the simulated backend checks from the repository root.
+
+```powershell
+.\backend\.venv\Scripts\python.exe -X utf8 -m unittest backend.test_languages backend.test_reading_flow
+```
+
+For the hosted deletion check, apply 20261228000100_document_deletion.sql. Use two test accounts and disposable documents. Verify one reader cannot open the other reader's document or remove it through the API. The delete endpoint returns the same success response for an absent or inaccessible document. Sign back in as the owner and confirm it remains. Delete a pasted passage and a text PDF as their owner. Refresh the library and verify the PDF file is gone from private Storage.

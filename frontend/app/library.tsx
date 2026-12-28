@@ -7,6 +7,42 @@ import type { Language } from "./api";
 import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, FileText, Plus, Search, Upload, X } from "lucide-react";
 import { api, listAll, message, type Book, type Passage, type Section } from "./api";
 
+function DeleteDocument({ book, onDeleted }: { book: Book; onDeleted: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function remove() {
+    setBusy(true);
+    setError("");
+    try {
+      await api("/documents/" + book.id, "DELETE");
+      onDeleted();
+    } catch (err) {
+      setError(message(err));
+      setBusy(false);
+    }
+  }
+  return <Dialog.Root open={open} onOpenChange={value => {
+    if (!busy) { setError(""); setOpen(value); }
+  }}>
+    <Dialog.Trigger aria-label={"Delete " + book.title} className="delete-trigger">Delete</Dialog.Trigger>
+    <Dialog.Portal>
+      <Dialog.Overlay className="fixed inset-0 bg-black/35" />
+      <Dialog.Content className="modal panel">
+        <Dialog.Title>Delete document?</Dialog.Title>
+        <Dialog.Description>“{book.title}” and its reading history will be permanently deleted.</Dialog.Description>
+        {error && <p role="alert">{error}</p>}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Dialog.Close disabled={busy} className="secondary">Cancel</Dialog.Close>
+          <button disabled={busy} className="primary delete-confirm" onClick={remove}>
+            {busy ? <><Spinner /> Deleting…</> : "Delete document"}
+          </button>
+        </div>
+      </Dialog.Content>
+    </Dialog.Portal>
+  </Dialog.Root>;
+}
+
 function ImportDialog({ onImport }: { onImport: (book: Book) => void }) {
   const [open, setOpen] = useState(false);
   const [pdf, setPdf] = useState(false);
@@ -153,13 +189,16 @@ export default function Library({ language }: { language: Language }) {
         <label className="search"><Search /><Input type="search" aria-label="Search library" placeholder="Search by title"
           value={query} onChange={e => setQuery(e.target.value)} /></label>
         {!matches?.length && <p>No documents match your search.</p>}
-        {matches?.map(book => <button key={book.id} className="book" onClick={() => setCurrent(book)}>
+        {matches?.map(book => <div key={book.id} className="flex items-center gap-2">
+          <button className="book min-w-0 flex-1" onClick={() => setCurrent(book)}>
           <span className="cover"><BookOpen /></span>
           <span className="flex-1 min-w-0"><strong dir="auto">{book.title}</strong>
             <small>{book.source_type === "pdf" ? "PDF" : "Text"} · {new Date(book.created_at).toLocaleDateString("en-IN", { dateStyle: "medium" })}</small>
           </span>
           <span className="hidden sm:inline">{book.resume_section_id ? "Resume" : "Read"}</span><ChevronRight />
-        </button>)}
+          </button>
+          <DeleteDocument book={book} onDeleted={() => setBooks(items => items?.filter(item => item.id !== book.id))} />
+        </div>)}
       </>}
   </>;
 }
