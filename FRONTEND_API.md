@@ -52,6 +52,9 @@ Use the assessment ID in the URL and its nested question ID in the body. Retry t
 | `GET /reviews/history` | Bearer token | Up to 10 recent ratings with `prompt`, `item_type`, `reviewed_at`, `quality`, `assisted` and `next_due_at` |
 | `POST /reviews/{card_id}/ratings` | `{"submission_key":"<new UUID>","quality":5,"assisted":false}` | `200` with `id`, `interval_days`, `repetitions`, `ease`, and `due_at`. Identical retries return that schedule. |
 | `GET /dashboard` | Bearer token | `200` with `section_count`, `completed_sections`, `mastered_words`, `due_reviews`, and `comprehension_trend` entries of `section_id`, `created_at`, and `percentage` |
+| `GET /documents/{id}/learning` | Bearer token and document ID | `200` with document-scoped `dashboard`, due `cards`, nullable `next_due`, and recent `history`. Returns `404` for a missing or inaccessible document. |
+
+Document concept cards belong to their source sections. Vocabulary cards appear for documents in which that reader looked up the word. A vocabulary card keeps one shared schedule across those documents.
 
 Review quality is an integer from 0 to 5. Keep comprehension scores and English vocabulary mastery separate in the UI.
 
