@@ -214,6 +214,16 @@ class ReadingFlowTest(unittest.TestCase):
         self.review_due = True
         self.assertEqual(self.api("GET", "/reviews/next")["due_at"], FUTURE)
 
+    def test_private_api_cache_control(self):
+        for headers, status in [(HEADERS, 200), ({}, 401)]:
+            response = self.client.get("/api/v1/session", headers=headers)
+            self.assertEqual(response.status_code, status)
+            self.assertEqual(response.headers["cache-control"], "private, no-store")
+
+        response = self.client.get("/api/v1/languages")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("cache-control", response.headers)
+
     def test_signed_in_reading_loop(self):
         self.assertEqual(len(self.api("GET", "/languages")), 23)
         self.assertEqual(self.api("GET", "/session"), {"id": USER})

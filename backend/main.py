@@ -36,6 +36,17 @@ app.include_router(assessment_router)
 app.include_router(languages_router)
 app.include_router(learning_router)
 app.state.settings = load_settings()
+
+
+@app.middleware("http")
+async def prevent_private_api_caching(request: Request, call_next):
+    response = await call_next(request)
+    path = request.url.path
+    if path.startswith("/api/v1/") and path != "/api/v1/languages":
+        response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
 if app.state.settings.allowed_frontend_origin:
     app.add_middleware(
         CORSMiddleware,
