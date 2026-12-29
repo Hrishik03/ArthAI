@@ -147,7 +147,7 @@ Guided mode offers more vocabulary support; assisted mode reduces that support; 
 
 ## What works today
 
-**Status as of 28 December 2026:** Core features are implemented and backend regression checks passed. Deployed end-to-end verification is pending.
+**Status as of 29 December 2026:** [ArthAI is live](https://arthai-pi.vercel.app/). The deployed sign-in and core reading smoke test passed.
 
 | Feature | Current state |
 | --- | --- |
@@ -162,7 +162,7 @@ Guided mode offers more vocabulary support; assisted mode reduces that support; 
 | Progress dashboard and comprehension trends | Implemented |
 | Library deletion for pasted text and PDFs | Verified with two test accounts on hosted Supabase |
 | Backend regression checks | Passed |
-| Deployed end-to-end demo | Pending |
+| Deployed demo on Vercel and Render | Live. Google sign-in, text and PDF import, contextual help, English and Hindi assessment, and reviews smoke-tested. |
 | Scanned/mixed PDF OCR using Sarvam Document AI | Planned |
 
 ### Verification evidence
