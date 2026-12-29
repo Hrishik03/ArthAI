@@ -3,7 +3,7 @@
 import { Spinner } from "@/components/ui/spinner";
 import Image from "next/image";
 import { useEffect, useState, type FormEvent } from "react";
-import { BookOpen, Languages, LogOut, Mail, ArrowRight } from "lucide-react";
+import { BookOpen, Languages, LogOut, ArrowRight } from "lucide-react";
 import { api, ApiError, auth, message, type Language, type Profile } from "./api";
 import Library from "./library";
 import LearningProgress from "./learning-progress";
@@ -13,22 +13,16 @@ function Brand() {
 }
 
 function SignIn() {
-  const [email, setEmail] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!auth) return;
-    const form = new FormData(event.currentTarget);
     setBusy(true);
     setError("");
     try {
-      const result = email
-        ? await auth.signInWithPassword({
-            email: String(form.get("email")).trim(), password: String(form.get("password")),
-          })
-        : await auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin } });
+      const result = await auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin } });
       if (result.error) throw result.error;
     } catch (err) {
       setError(message(err));
@@ -43,18 +37,10 @@ function SignIn() {
         <h1>Read in English.<br />Think in <em>your<br />own language.</em></h1>
         <p>Build vocabulary as you read and check your understanding in any of 23 languages.</p>
         <form onSubmit={login} className="login">
-          {email && <>
-            <label>Email<input name="email" autoComplete="email" type="email" required /></label>
-            <label>Password<input name="password" autoComplete="current-password" type="password" required /></label>
-          </>}
           <button disabled={busy || !auth} className="primary">
-            {busy ? <><Spinner /> Signing in…</> : email ? <>Sign in <ArrowRight /></> :
+            {busy ? <><Spinner /> Signing in…</> :
               <><span className="google" aria-hidden="true">G</span> Continue with Google</>}
           </button>
-          {process.env.NODE_ENV === "development" && <button type="button" className="secondary" disabled={busy || !auth}
-            onClick={() => { setEmail(!email); setError(""); }}>
-            {email ? "Back to Google sign-in" : <><Mail /> Sign in with email</>}
-          </button>}
           {!auth && <p role="alert">Set the public Supabase URL and publishable key in frontend/.env.local.</p>}
           {error && <p role="alert">{error}</p>}
         </form>

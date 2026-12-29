@@ -16,7 +16,7 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). Google login requires the Google provider in Supabase and the app's origin as an allowed redirect URL. Development mode also offers email sign-in for existing test accounts. Production builds show Google sign-in only.
+Open [localhost:3000](http://localhost:3000). ArthAI uses Google OAuth in development and production. Enable the Google provider in Supabase and add the app's origin as an allowed redirect URL.
 
 ## F01 smoke test
 
