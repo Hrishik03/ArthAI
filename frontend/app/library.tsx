@@ -27,7 +27,7 @@ function DeleteDocument({ book, onDeleted }: { book: Book; onDeleted: () => void
   }}>
     <Dialog.Trigger aria-label={"Delete " + book.title} className="delete-trigger">Delete</Dialog.Trigger>
     <Dialog.Portal>
-      <Dialog.Overlay className="fixed inset-0 bg-black/35" />
+      <Dialog.Overlay className="fixed inset-0 z-20 bg-black/35" />
       <Dialog.Content className="modal panel">
         <Dialog.Title>Delete document?</Dialog.Title>
         <Dialog.Description>“{book.title}” and its reading history will be permanently deleted.</Dialog.Description>
@@ -72,7 +72,7 @@ function ImportDialog({ onImport }: { onImport: (book: Book) => void }) {
   }}>
     <Dialog.Trigger className="primary"><Plus /> Add document</Dialog.Trigger>
     <Dialog.Portal>
-      <Dialog.Overlay className="fixed inset-0 bg-black/35" />
+      <Dialog.Overlay className="fixed inset-0 z-20 bg-black/35" />
       <Dialog.Content className="modal panel">
         <Dialog.Close disabled={busy} aria-label="Close" className="absolute top-3 right-3"><X /></Dialog.Close>
         <Dialog.Title>Add document</Dialog.Title>

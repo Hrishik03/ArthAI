@@ -2,6 +2,8 @@
 
 import { Spinner } from "@/components/ui/spinner";
 import Image from "next/image";
+import sarvamLogomark from "../public/images/logomark-light.png";
+import sarvamWordmark from "../public/images/wordmark-light.png";
 import { useEffect, useState, type FormEvent } from "react";
 import { BookOpen, Languages, LogOut, ArrowRight } from "lucide-react";
 import { api, ApiError, auth, message, type Language, type Profile } from "./api";
@@ -46,7 +48,7 @@ function SignIn() {
         </form>
       </div>
     </div>
-    <div className="art"><Image src="/reader.png" alt="" fill priority sizes="(max-width: 760px) 100vw, 50vw" /></div>
+    <div className="art"><Image src="/images/reader.png" alt="" fill priority sizes="(max-width: 760px) 100vw, 50vw" /></div>
   </main>;
 }
 
@@ -93,12 +95,19 @@ function Preferences({ languages, profile, onSave, onCancel }: {
 }
 
 function Workspace() {
+  const [scrolled, setScrolled] = useState(false);
   const [view, setView] = useState<"library" | "progress">("library");
   const [profile, setProfile] = useState<Profile | null>(null);
   const [languages, setLanguages] = useState<Language[]>([]);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
   const [attempt, retry] = useState(0);
+  useEffect(() => {
+    const updateHeader = () => setScrolled(window.scrollY > 8);
+    updateHeader();
+    window.addEventListener("scroll", updateHeader, { passive: true });
+    return () => window.removeEventListener("scroll", updateHeader);
+  }, []);
   useEffect(() => {
     let active = true;
     Promise.all([
@@ -114,7 +123,15 @@ function Workspace() {
   }, [attempt]);
 
   return <>
-    <header><Brand />
+    <header className="workspace-header" data-scrolled={scrolled}>
+      <div className="mr-auto flex items-center gap-2 sm:gap-3">
+        <Brand />
+        <div className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--ink)] px-2.5 py-1.5 text-xs text-white">
+          <span>Powered by</span>
+          <Image src={sarvamLogomark} alt="" className="h-4 w-auto" />
+          <Image src={sarvamWordmark} alt="Sarvam" className="h-3 w-auto" />
+        </div>
+      </div>
       {profile && !editing && <button onClick={() => setEditing(true)} aria-label="Reading preferences">
         <Languages /> {languages.find(l => l.code === profile.language)?.english_name}
       </button>}

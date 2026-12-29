@@ -76,6 +76,11 @@ Sarvam provides the language and speech capabilities that make this possible wit
 | Translation-assisted grading | Remaining 12 |
 | Audio playback enabled by ArthAI | 11 |
 
+| Feature | Languages |
+| --- | --- |
+| Translation and voice input (speech-to-text) | Assamese, Bengali, Bodo, Dogri, English, Gujarati, Hindi, Kannada, Kashmiri, Konkani, Maithili, Malayalam, Manipuri, Marathi, Nepali, Odia, Punjabi, Sanskrit, Santali, Sindhi, Tamil, Telugu, Urdu |
+| Audio playback (text-to-speech) | Bengali, English, Gujarati, Hindi, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil, Telugu |
+
 The 23-language registry covers all 22 scheduled Indian languages plus English. Coverage describes configured capabilities, not exhaustive live quality verification. The public `GET /api/v1/languages` endpoint exposes feature availability and verification information separately.
 
 For translation-assisted grading, the original confirmed answer is preserved and the translated answer is evaluated against the same underlying rubric. A recorded live smoke test awarded equivalent English, Hindi and Urdu answers the same score on one passage. This is promising initial evidence, not a comprehensive multilingual fairness benchmark.

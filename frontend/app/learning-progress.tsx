@@ -53,6 +53,36 @@ function ReviewHistory({ refreshKey, scopedEntries }: { refreshKey: number; scop
   </section>;
 }
 
+function AssessmentHistory({ scores }: { scores: Dashboard["comprehension_trend"] }) {
+  return <Accordion type="single" collapsible className="rounded-xl border border-[var(--line)] bg-[var(--paper)]">
+    <AccordionItem value="assessment-history">
+      <AccordionTrigger className="px-4 py-3">
+        <span className="flex-1">View assessment scores</span>
+        <span className="rounded-full bg-white px-2.5 py-0.5 text-xs tabular-nums">{scores.length}</span>
+      </AccordionTrigger>
+      <AccordionContent className="px-3 pb-3 sm:px-4">
+        <div className="flex justify-between px-3 pb-2 text-xs font-semibold text-[var(--ink)]">
+          <span>Assessed on</span>
+          <span>Score</span>
+        </div>
+        <ol className="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-white">
+          {[...scores].reverse().map((point, index) => (
+            <li key={`${point.section_id}-${point.created_at}-${index}`} className="flex items-center justify-between gap-3 px-3 py-3">
+              <time dateTime={point.created_at} className="grid gap-1 text-sm">
+                <span className="font-medium">{date(point.created_at)}</span>
+                <span className="text-xs opacity-75">{new Date(point.created_at).toLocaleTimeString(undefined, { timeStyle: "short" })}</span>
+              </time>
+              <span className="shrink-0 rounded-full bg-[#e6efe7] px-3 py-1 text-sm font-semibold tabular-nums text-[var(--green)]">
+                {point.percentage}%
+              </span>
+            </li>
+          ))}
+        </ol>
+      </AccordionContent>
+    </AccordionItem>
+  </Accordion>;
+}
+
 function Recall({ card, onSaved }: {card: Review; onSaved: (due: string) => void}) {
   const [quality, setQuality] = useState("");
   const [assisted, setAssisted] = useState(false);
@@ -183,10 +213,7 @@ export default function LearningProgress() {
                 <Line name="Comprehension" unit="%" type="linear" dataKey="percentage" stroke="#14664e" strokeWidth={2} isAnimationActive={false}/>
               </LineChart>
             </ResponsiveContainer></div>
-            <details><summary className="cursor-pointer">View assessment scores</summary>
-              <ol className="mt-2">{dashboard.comprehension_trend.map((p,i) =>
-                <li key={i}>{new Date(p.created_at).toLocaleString()} · {p.percentage}%</li>)}</ol>
-            </details>
+            <AssessmentHistory scores={dashboard.comprehension_trend} />
           </> : <p>Complete a section assessment to see your scores here.</p>}
         </section>
       </>}
